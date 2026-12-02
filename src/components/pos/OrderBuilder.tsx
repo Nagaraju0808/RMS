@@ -186,7 +186,7 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
         <Button variant="outline" aria-label="Voice order" title="Speak the order" onClick={() => startVoice()} disabled={listening}><Mic size={16} />{listening ? "Listening…" : "Voice"}</Button>
         <Input ref={searchRef} placeholder="Search item or code  ( / )" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && visible[0]) { add(visible[0]); setQ(""); } }} />
       </div>
-      <div className="mb-2 flex gap-1 overflow-x-auto pb-1">
+      <div className="mb-2 flex flex-wrap gap-1 pb-1">
         {[{ id: "all", name: "All" }, ...menu.categories.filter((c: any) => c.active)].map((c: any) => (
           <button key={c.id} onClick={() => setCat(c.id)} className={cn("shrink-0 rounded-lg px-4 py-2 text-sm font-medium", cat === c.id ? "bg-brand-600 text-white" : "border border-app bg-card")}>{c.name}</button>))}
       </div>
@@ -208,10 +208,11 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
   const cartPane = (
     <div className={cn("card flex flex-col p-3", mode === "pos" ? "w-full md:w-[380px] md:shrink-0" : "w-full")}>
       <div className="mb-2 flex flex-wrap items-center gap-1">
-        {order ? <div className="flex-1"><b>Order #{order.orderNo}</b>{order.tokenNo && <Badge color="purple" className="ml-1">Token {order.tokenNo}</Badge>} <Badge>{order.status}</Badge> {order.table && <Badge color="blue">{order.table.name}</Badge>}</div>
+        {!order && <h1 className="mb-1 w-full text-lg font-semibold">New order</h1>}
+        {order ? <div className="flex-1"><h1 className="inline text-lg font-semibold">Order #{order.orderNo}</h1>{order.tokenNo && <Badge color="purple" className="ml-1">Token {order.tokenNo}</Badge>} <Badge>{order.status}</Badge> {order.table && <Badge color="blue">{order.table.name}</Badge>}</div>
           : <div className="flex flex-1 gap-1">
             {(features.tables !== false ? ["DINE_IN", "TAKEAWAY", "DELIVERY"] : ["TAKEAWAY", "DELIVERY"]).map((t) => (
-              <button key={t} onClick={() => setType(t as Channel)} className={cn("flex-1 rounded-lg px-2 py-2 text-xs font-semibold", type === t ? "bg-brand-600 text-white" : "border border-app")}>{t.replace("_", "-")}</button>))}
+              <button key={t} aria-label={t} onClick={() => setType(t as Channel)} className={cn("h-10 flex-1 rounded-md px-2 text-sm font-medium transition-colors", type === t ? "bg-[var(--ink-fill)] text-[var(--on-ink)]" : "border border-[var(--control)] hover:bg-[var(--raised)]")}>{({ DINE_IN: "Dine-in", TAKEAWAY: "Takeaway", DELIVERY: "Delivery" } as Record<string, string>)[t]}</button>))}
           </div>}
         {order && <Button size="sm" variant="outline" onClick={newOrder}>New</Button>}
       </div>

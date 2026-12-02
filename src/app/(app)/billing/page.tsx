@@ -111,9 +111,9 @@ function OrderBilling({ orderId }: { orderId: string }) {
   const entered = pays.reduce((s, p) => s + Math.round(Number(p.amount || 0) * 100), 0);
   return (
     <div>
-      <PageHeader title={`Bill – Order #${o.orderNo}`}>
+      <PageHeader title={`Bill – Order #${o.orderNo}`} sub={`${o.table ? `Table ${o.table.name}` : o.type === "DINE_IN" ? "Dine-in" : o.type.charAt(0) + o.type.slice(1).toLowerCase()}${o.customerName ? ` · ${o.customerName}` : ""} · ${o.items.filter((i: any) => i.status !== "CANCELLED").length} items`}>
         <Link href={`/pos?order=${o.id}`}><Button variant="outline">Back to order</Button></Link>
-        <Badge color={o.status === "PAID" ? "green" : "yellow"}>{o.status}</Badge>
+        <Badge color={o.status === "PAID" ? "green" : "yellow"}>{({ OPEN: "Open", BILLED: "Bill made", PAID: "Paid", HELD: "Held", CANCELLED: "Cancelled" } as Record<string, string>)[o.status] ?? o.status}</Badge>
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="space-y-3">
@@ -126,28 +126,28 @@ function OrderBilling({ orderId }: { orderId: string }) {
             </Card>
           ) : (
             <Card>
-              <pre className="mx-auto w-fit whitespace-pre font-mono text-xs leading-5" data-testid="receipt">{width === "80" ? bill.receipt80 : bill.receipt58}</pre>
+              <pre className="mx-auto w-fit overflow-x-auto whitespace-pre font-mono text-[13px] leading-5" data-testid="receipt">{width === "80" ? bill.receipt80 : bill.receipt58}</pre>
             </Card>
           )}
         </div>
         {bill && <Card className="space-y-3">
-          <div className="flex justify-between text-lg"><span>Total</span><b>{rs(bill.total)}</b></div>
-          <div className="flex justify-between"><span>Paid</span><span>{rs(bill.paid)}</span></div>
-          <div className="flex justify-between text-xl font-bold"><span>Due</span><span data-testid="due">{rs(due)}</span></div>
+          <div><div className="text-[13px] text-[var(--muted)]">{due > 0 ? "Due now" : "Paid"}</div>
+            <div className="text-[28px] leading-9 tabular-nums" data-testid="due">{rs(due > 0 ? due : bill.paid)}</div>
+            <div className="text-[13px] text-[var(--muted)] tabular-nums">Bill total {rs(bill.total)}{bill.paid > 0 && due > 0 ? ` · ${rs(bill.paid)} already paid` : ""}</div></div>
           {due > 0 && <>
             {pays.map((p, i) => (
               <div key={i} className="flex gap-2">
-                <Select value={p.mode} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, mode: e.target.value } : x)))} className="w-28"><option>CASH</option><option>CARD</option><option>UPI</option><option>WALLET</option></Select>
+                <Select aria-label="Payment mode" value={p.mode} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, mode: e.target.value } : x)))} className="w-28"><option value="CASH">Cash</option><option value="CARD">Card</option><option value="UPI">UPI</option><option value="WALLET">Wallet</option></Select>
                 <Input aria-label="Amount" type="number" step="0.01" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
                 {pays.length > 1 && <Button variant="ghost" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label="Remove payment line"><X size={16} /></Button>}
               </div>))}
-            <div className="flex flex-wrap gap-1">{["CASH", "CARD", "UPI"].map((m) => <Button key={m} size="sm" variant="outline" onClick={() => setPays([{ mode: m, amount: (due / 100).toFixed(2) }])}>All {m}</Button>)}
+            <div className="flex flex-wrap gap-1">{(["CASH", "CARD", "UPI"] as const).map((m) => <Button key={m} size="sm" variant="outline" onClick={() => setPays([{ mode: m, amount: (due / 100).toFixed(2) }])}>All by {m === "UPI" ? "UPI" : m.toLowerCase()}</Button>)}
               <Button size="sm" variant="outline" onClick={() => setPays([...pays, { mode: "UPI", amount: "0" }])}>+ Split payment</Button></div>
-            {entered > due && <p className="text-sm text-green-700">Change to give: {rs(entered - due)}</p>}
-            <Button size="xl" variant="success" className="w-full" onClick={() => run(api(`/api/bills/${bill.id}/pay`, { body: { payments: pays.map((p) => ({ mode: p.mode, amount: Math.round(Number(p.amount) * 100) })) } }), "Payment saved")}>Take payment</Button>
-            <Button variant="outline" className="w-full" onClick={async () => { const g = await api(`/api/bills/${bill.id}/gateway`, { body: {} }); if (g.mock) { if (confirm(`TEST MODE: simulate online payment of ${rs(g.amount)}?`)) run(api(`/api/bills/${bill.id}/gateway`, { body: { verify: { orderId: g.orderId } } }), "Online payment received"); } else toast("Open the Razorpay checkout on the customer page (/b/…) to pay online.", "err"); }}>Online payment (gateway – test mode)</Button>
+            {entered > due && <p className="text-sm font-medium text-[var(--positive)]">Change to give back: {rs(entered - due)}</p>}
+            <Button size="xl" className="w-full" onClick={() => run(api(`/api/bills/${bill.id}/pay`, { body: { payments: pays.map((p) => ({ mode: p.mode, amount: Math.round(Number(p.amount) * 100) })) } }), "Payment saved")}>Take payment</Button>
+            <Button variant="outline" className="w-full" onClick={async () => { const g = await api(`/api/bills/${bill.id}/gateway`, { body: {} }); if (g.mock) { if (confirm(`TEST MODE: simulate online payment of ${rs(g.amount)}?`)) run(api(`/api/bills/${bill.id}/gateway`, { body: { verify: { orderId: g.orderId } } }), "Online payment received"); } else toast("Open the Razorpay checkout on the customer page (/b/…) to pay online.", "err"); }}>Customer pays online (test mode)</Button>
           </>}
-          {due === 0 && <p className="rounded-lg bg-green-100 p-2 text-center font-semibold text-green-800">Paid in full</p>}
+          {due === 0 && <p className="rounded-lg bg-[var(--pill-positive-bg)] p-2 text-center font-medium text-[var(--pill-positive-ink)]">Paid in full</p>}
           <div className="border-t border-app pt-3">
             <div className="mb-2 flex items-center gap-2"><span className="text-sm">Paper</span><Select value={width} onChange={(e) => setWidth(e.target.value as any)} className="w-24"><option value="80">80mm</option><option value="58">58mm</option></Select></div>
             <div className="grid grid-cols-2 gap-2">

@@ -139,3 +139,9 @@
     database built from it equals `schema.prisma`). Existing databases were marked as already at it (`migrate resolve`,
     nothing changed). Production and the test database use `prisma migrate deploy`; developers add migrations with
     `npm run db:migrate`.
+69. **Design pass, round 2** (POS, billing, tables, same "Framed sheet" style): tables are quiet outlines when free, ink
+    when in use, info-blue when the bill is printed, dashed when cleaning/reserved; only a guest calling is red. Each
+    section is its own labelled block; phones and upright tablets get a tile grid (the plan is edited on landscape
+    tablets/computers). Billing leads with "Due now"; plain words instead of capitals. POS cart carries the screen title.
+    The page root font is back to 16px (body text stays 14px) so the kit's sizes are true. All four screens pass the
+    skill's inspector (one defended warning: table outlines are the plan's data marks).

@@ -53,7 +53,7 @@
   --pill-warning-bg: #2d2412; --pill-warning-ink: #f5cf8a; --pill-neutral-bg: #252a27; --pill-neutral-ink: #d6dad7;
   --pill-info-bg: #13272c; --pill-info-ink: #9fd6e3;
 }
-html { font-size: 14px; }
+html { font-size: 16px; } /* rem-based sizes stay true (text-xs = 12px, text-sm = 14px); body text is set to 14px below */
 body { background: var(--frame); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .muted { color: var(--muted); }

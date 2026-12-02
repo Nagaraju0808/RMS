@@ -59,7 +59,7 @@ test("owner setup → menu → order → kitchen → bill → payment → report
   await expect(receipt).toContainText("2 x Samosa Plate");
   await expect(receipt).toContainText("CGST 2.5%");
   await expect(receipt).toContainText("₹210.00");            // 200 + 5% GST
-  await owner.getByRole("button", { name: "All UPI" }).click();
+  await owner.getByRole("button", { name: "All by UPI" }).click();
   await owner.getByRole("button", { name: "Take payment" }).click();
   await expect(owner.getByText("Paid in full")).toBeVisible();
 
