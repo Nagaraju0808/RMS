@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+backups/*.sql*
+public/uploads
+.taste-skill/
+.next-dev
+print-bridge/printers.json
