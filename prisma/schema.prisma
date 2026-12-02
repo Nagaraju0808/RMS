@@ -621,8 +621,10 @@ model Payment {
   tip         Int           @default(0)
   status      PaymentStatus @default(SUCCESS)
   gateway     String?
-  gatewayRef  String?
+  gatewayRef  String?       // gateway payment id (used for refunds)
+  gatewayOrderId String?    // gateway order id: links the pending start, the browser confirm and the webhook
   createdAt   DateTime      @default(now())
+  @@index([gatewayOrderId])
 }
 
 model Refund {

@@ -127,3 +127,7 @@
 65. **Offline payment = "paid in full" only** (cash / UPI / card at the counter) through `POST /api/orders/<id or
     clientId>/settle`: the server makes the bill and records exactly what its bill says is due, so a price change while
     offline can never leave a wrong amount. Split bills and gateway payments still need internet.
+66. **Online payments are confirmed exactly once**: starting a gateway payment saves a PENDING payment (not counted
+    anywhere) with the gateway order id. The customer's browser and the signed Razorpay webhook
+    (`/api/public/payments/razorpay`, HMAC with `RAZORPAY_WEBHOOK_SECRET`) both try to confirm; an atomic claim lets only
+    the first record it. The webhook also checks the amount. Reports, receipts, tips and refunds count SUCCESS only.

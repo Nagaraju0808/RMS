@@ -59,7 +59,7 @@ export async function createBills(s: Session, orderId: string, split: SplitIn) {
   return bills;
 }
 
-export type PaymentIn = { mode: "CASH" | "CARD" | "UPI" | "WALLET" | "ONLINE"; amount: number; tip?: number; gateway?: string; gatewayRef?: string };
+export type PaymentIn = { mode: "CASH" | "CARD" | "UPI" | "WALLET" | "ONLINE"; amount: number; tip?: number; gateway?: string; gatewayRef?: string; gatewayOrderId?: string };
 
 /** Record one or more payments (split payment across modes). Closes the order when every bill is paid. */
 export async function recordPayments(restaurantId: string, billId: string, payments: PaymentIn[]) {
@@ -74,7 +74,7 @@ export async function recordPayments(restaurantId: string, billId: string, payme
   const rows = payments.map((p) => {
     const amount = p.mode === "CASH" ? Math.min(p.amount, cashLeft) : p.amount;
     if (p.mode === "CASH") cashLeft -= amount;
-    return { billId, mode: p.mode, amount, tip: p.tip ?? 0, gateway: p.gateway, gatewayRef: p.gatewayRef };
+    return { billId, mode: p.mode, amount, tip: p.tip ?? 0, gateway: p.gateway, gatewayRef: p.gatewayRef, gatewayOrderId: p.gatewayOrderId };
   }).filter((r) => r.amount > 0 || r.tip > 0);
   const paid = bill.paid + res.applied;
   const done = await prisma.$transaction(async (tx) => {
@@ -122,7 +122,7 @@ export function toReceipt(b: PrintBill): Receipt {
   }
   if (b.roundOff) t.push({ left: "Round off", right: r2(b.roundOff) });
   t.push({ left: "TOTAL", right: "₹" + r2(b.total), bold: true });
-  for (const p of b.payments) t.push({ left: `Paid ${p.mode}`, right: r2(p.amount) });
+  for (const p of b.payments.filter((x) => x.status === "SUCCESS")) t.push({ left: `Paid ${p.mode}`, right: r2(p.amount) });
   return {
     header: [r.name, b.branch.name, ...(b.branch.address ? [b.branch.address] : []), ...(r.gstin ? [`GSTIN ${r.gstin}`] : []), "TAX INVOICE", `Bill ${b.billNo}${b.splitLabel ? ` (${b.splitLabel})` : ""}`, `${new Date(b.createdAt).toLocaleString("en-IN")}`, `${b.order.table ? "Table " + b.order.table.name : b.order.type}${b.order.tokenNo ? " Token " + b.order.tokenNo : ""}`],
     lines: b.splitLabel && !b.itemIds.length ? [{ left: `Share of order #${b.order.orderNo}`, right: r2(b.subtotal) }] : billItems(b).map((i) => ({ left: `${i.quantity} x ${i.name}${i.complimentary ? " (FREE)" : ""}`, right: i.complimentary ? "0.00" : r2(i.unitPrice * i.quantity) })),

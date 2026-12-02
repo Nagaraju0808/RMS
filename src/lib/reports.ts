@@ -39,7 +39,7 @@ async function hourly(s: Scope): Promise<Report> {
 }
 async function payments(s: Scope): Promise<Report> {
   const rows = await prisma.$queryRaw<any[]>`SELECT p.mode, COUNT(*)::int AS count, SUM(p.amount)::bigint AS amount, SUM(p.tip)::bigint AS tips FROM "Payment" p JOIN "Bill" b ON b.id = p."billId"
-    WHERE b."branchId" IN (${bIn(s)}) AND p."createdAt" >= ${s.from} AND p."createdAt" < ${s.to} GROUP BY 1 ORDER BY amount DESC`;
+    WHERE b."branchId" IN (${bIn(s)}) AND p.status = 'SUCCESS' AND p."createdAt" >= ${s.from} AND p."createdAt" < ${s.to} GROUP BY 1 ORDER BY amount DESC`;
   const refunds = await prisma.$queryRaw<any[]>`SELECT r.mode, SUM(r.amount)::bigint AS amount FROM "Refund" r JOIN "Bill" b ON b.id = r."billId" WHERE b."branchId" IN (${bIn(s)}) AND r."createdAt" >= ${s.from} AND r."createdAt" < ${s.to} GROUP BY 1`;
   const r = rows.map((x) => ({ mode: x.mode, count: n(x.count), amount: n(x.amount), tips: n(x.tips), refunds: n(refunds.find((y) => y.mode === x.mode)?.amount) }));
   const cols: Report["columns"] = [{ key: "mode", label: "Mode" }, { key: "count", label: "Payments", type: "number" }, { key: "amount", label: "Amount", type: "money" }, { key: "tips", label: "Tips", type: "money" }, { key: "refunds", label: "Refunds", type: "money" }];

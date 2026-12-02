@@ -50,7 +50,7 @@ function TodayBills() {
   const [bills, setBills] = React.useState<any[]>([]);
   React.useEffect(() => { api("/api/bills").then(setBills); }, []);
   return <Table head={["Bill no", "Order", "Total", "Paid", "Status", "Modes", ""]} rows={bills.map((b) => [b.billNo + (b.splitLabel ? ` (${b.splitLabel})` : ""), `#${b.order.orderNo} ${b.order.table?.name || b.order.customerName || ""}`, rs(b.total), rs(b.paid),
-    <Badge key="s" color={b.status === "PAID" ? "green" : b.status === "VOID" ? "slate" : b.status === "REFUNDED" ? "red" : "yellow"}>{b.status}</Badge>, b.payments.map((p: any) => p.mode).join(", "),
+    <Badge key="s" color={b.status === "PAID" ? "green" : b.status === "VOID" ? "slate" : b.status === "REFUNDED" ? "red" : "yellow"}>{b.status}</Badge>, b.payments.filter((p: any) => p.status === "SUCCESS").map((p: any) => p.mode).join(", "),
     <Link key="o" href={`/billing?order=${b.orderId}`}><Button size="sm" variant="outline">Open</Button></Link>])} />;
 }
 

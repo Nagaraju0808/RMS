@@ -14,7 +14,7 @@ Date: 26 Nov 2026. What was checked, what was fixed, and what is still open – 
 | Headers | X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy everywhere; Content-Security-Policy and HSTS in production. |
 | Uploads | Images only, checked by their first bytes (not the file name), max 3 MB, random file names. |
 | Public pages | QR menu, online order, bill link, tracking and booking use long random tokens, return only safe fields, and are rate-limited per IP. |
-| Payments | Gateway behind an interface; Razorpay signature checked with a constant-time compare; live keys are refused (test mode only). |
+| Payments | Gateway behind an interface; Razorpay payment and webhook signatures checked with a constant-time compare; webhook amount must match the bill; a gateway order can only confirm its own bill; live keys are refused (test mode only). |
 | Secrets | No keys in code. Production refuses to start with the development JWT secret. |
 | Audit | Discounts, cancellations, refunds, price changes, deletions, staff/permission changes, cash closing go to the audit log. |
 

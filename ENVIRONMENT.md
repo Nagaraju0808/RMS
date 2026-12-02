@@ -12,6 +12,7 @@ Put these in a file called `.env` (copy `.env.example`), or set them in your ser
 | `PORT` | no (default 3000) | `3000` | Port the app listens on. |
 | `PAYMENT_GATEWAY` | no (default `mock`) | `razorpay` | `mock` = pretend online payments (for testing). `razorpay` = Razorpay **test mode**. |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | only with Razorpay | `rzp_test_…` | Razorpay keys. Only `rzp_test_` keys are accepted (live payments are switched off until the app is fully checked). |
+| `RAZORPAY_WEBHOOK_SECRET` | recommended with Razorpay | long random text | Secret you also type into Razorpay → Webhooks (URL `https://your-domain/api/public/payments/razorpay`, events payment.captured, order.paid, payment.failed). Confirms online payments even if the customer closes the page. |
 | `MESSAGE_PROVIDER` | no (default `mock`) | `mock` | SMS / WhatsApp / email sender. `mock` saves messages in the Message log instead of sending. |
 | `AI_PROVIDER` | no (default `off`) | `anthropic` | Turns on AI explanations in Smart insights. Everything works with it off. |
 | `ANTHROPIC_API_KEY` | only with AI on | `sk-ant-…` | Key for Claude. |

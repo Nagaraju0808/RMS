@@ -13,7 +13,7 @@ export const POST = handler(async (req: NextRequest, { params }) => {
   const refunded = bill.refunds.reduce((a, r) => a + r.amount, 0);
   if (d.amount > bill.paid - refunded) throw new ApiError(400, `You can refund at most ₹${((bill.paid - refunded) / 100).toFixed(2)}.`);
   if (d.mode === "ONLINE") {
-    const p = bill.payments.find((x) => x.mode === "ONLINE" && x.gatewayRef);
+    const p = bill.payments.find((x) => x.mode === "ONLINE" && x.status === "SUCCESS" && x.gatewayRef);
     if (!p) throw new ApiError(400, "No online payment found on this bill.");
     const r = await getGateway().refund(p.gatewayRef!, d.amount);
     if (!r.ok) throw new ApiError(502, "Payment gateway refund failed.");
