@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { use } from "react";
-import { io } from "socket.io-client";
+import { createRealtime } from "@/lib/realtime-client";
 import { Card } from "@/components/ui";
 import { api } from "@/lib/client";
 const STEPS = ["PENDING", "ASSIGNED", "PICKED_UP", "ON_THE_WAY", "DELIVERED"];
@@ -11,7 +11,12 @@ export default function Track({ params }: { params: Promise<{ token: string }> }
   const { token } = use(params);
   const [d, setD] = React.useState<any>(null); const [err, setErr] = React.useState("");
   const load = React.useCallback(() => api(`/api/public/track/${token}`).then(setD).catch((e) => setErr(e.message)), [token]);
-  React.useEffect(() => { load(); const s = io({ path: "/socket.io" }); s.emit("watch", `delivery:${token}`); s.on("delivery:updated", load); const i = setInterval(load, 20000); return () => { s.disconnect(); clearInterval(i); }; }, [token, load]);
+  React.useEffect(() => {
+    load(); let c: any = null, gone = false;
+    createRealtime().then((rt) => { if (gone) return rt.close(); c = rt; rt.watch(`delivery:${token}`); rt.on("delivery:updated", load); });
+    const i = setInterval(load, 20000);
+    return () => { gone = true; c?.close(); clearInterval(i); };
+  }, [token, load]);
   if (!d) return <p className="p-6">{err || "Loading…"}</p>;
   const idx = STEPS.indexOf(d.status);
   const cooking = d.order.items.some((i: any) => ["NEW", "PREPARING"].includes(i.status));

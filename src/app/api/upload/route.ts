@@ -1,11 +1,10 @@
 import { NextRequest } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { ApiError, handler, ok, requireSession } from "@/lib/api";
+import { storeFile } from "@/lib/services/storage";
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-/** Upload a menu photo or logo. Saved to public/uploads (use S3 or similar in production). */
+/** Upload a menu photo or logo (Vercel Blob or the local uploads folder – see lib/services/storage.ts). */
 export const POST = handler(async (req: NextRequest) => {
   const s = await requireSession("menu.manage");
   const file = (await req.formData()).get("file");
@@ -16,9 +15,6 @@ export const POST = handler(async (req: NextRequest) => {
   const sniff = buf.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : buf.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP" ? "image/webp" : null;
   const ext = sniff ? TYPES[sniff] : undefined;
   if (!ext) throw new ApiError(400, "Only PNG, JPG or WEBP images are allowed.");
-  const dir = path.join(process.cwd(), "public", "uploads", s.restaurantId);
-  await mkdir(dir, { recursive: true });
-  const name = `${crypto.randomUUID()}.${ext}`;
-  await writeFile(path.join(dir, name), buf);
-  return ok({ url: `/uploads/${s.restaurantId}/${name}` });
+  const url = await storeFile(`${s.restaurantId}/${crypto.randomUUID()}.${ext}`, buf, sniff!);
+  return ok({ url });
 });

@@ -17,7 +17,7 @@ export const GET = handler(async (_req: NextRequest, { params }) => {
 });
 /** Online table booking form. */
 export const POST = handler(async (req: NextRequest, { params }) => {
-  if (!rateLimit(`book:${clientIp(req)}`, 5, 60_000)) throw new ApiError(429, "Too many bookings. Please call us.");
+  if (!(await rateLimit(`book:${clientIp(req)}`, 5, 60_000))) throw new ApiError(429, "Too many bookings. Please call us.");
   const r = await restaurant((await params).slug);
   const d = await parseBody(req, z.object({ branchId: z.string(), name: z.string().min(1).max(80), phone: z.string().regex(/^\+?\d{10,13}$/, "Phone number looks wrong"), guests: z.number().int().min(1).max(20), dateTime: z.string(), notes: z.string().max(300).optional() }));
   const b = r.branches.find((x) => x.id === d.branchId);

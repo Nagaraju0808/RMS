@@ -87,14 +87,13 @@ function Sidebar({ open, setOpen }: { open: boolean; setOpen: (b: boolean) => vo
 }
 
 function TopBar({ setOpen }: { setOpen: (b: boolean) => void }) {
-  const { me, reload, socket } = useApp();
+  const { me, reload, live: rt } = useApp();
   const [live, setLive] = React.useState(false);
   React.useEffect(() => {
-    if (!socket) return;
-    const on = () => setLive(true), off = () => setLive(false);
-    setLive(socket.connected); socket.on("connect", on); socket.on("disconnect", off);
-    return () => { socket.off("connect", on); socket.off("disconnect", off); };
-  }, [socket]);
+    if (!rt) return;
+    setLive(rt.status() === "live");
+    return rt.onStatus((s) => setLive(s === "live"));
+  }, [rt]);
   const switchBranch = async (id: string) => { await fetch("/api/auth/branch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ branchId: id }) }); reload(); location.reload(); };
   return (
     <header className="no-print sticky top-0 z-20 flex h-12 items-center gap-3 bg-[var(--frame)] px-3 lg:px-2">

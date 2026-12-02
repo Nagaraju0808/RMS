@@ -7,7 +7,7 @@ café, cloud kitchen, bar, food truck, multi-branch chains). Full plan: `RESTAUR
 ## Tech stack
 - Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS 4 + small shadcn-style UI kit (`src/components/ui`)
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma` already covers ALL phases)
-- Socket.IO for live updates – runs inside the custom server `server.ts` (same port as Next)
+- Live updates through `src/lib/realtime.ts`: Socket.IO (custom `server.ts`), Pusher, or DB polling (Vercel) – same `useLive()` hook on screens
 - PWA (manifest + service worker) for tablets/phones
 - Vitest (unit tests in `tests/unit`), Playwright (e2e in `tests/e2e`)
 - Docker Compose for Postgres (and the app with `--profile app`)
@@ -43,7 +43,7 @@ tests/unit, tests/e2e     tests
 - Start DB: `service postgresql start` (or `docker compose up -d db`)
 - Create tables: `npm run db:deploy` (applies `prisma/migrations`) · Seed demo: `npm run db:seed` · Reset (deletes data!): `npm run db:reset`
 - **Changing the schema:** edit `prisma/schema.prisma`, then `npm run db:migrate -- --name what_changed` and commit the new folder in `prisma/migrations`. Never edit an applied migration.
-- Run app: `npm run dev` → http://localhost:3000
+- Run app: `npm run dev` → http://localhost:3000 (own server + Socket.IO) · `npm run dev:next` = like Vercel (no custom server, live updates by polling)
 - Unit tests: `npm test` · DB integration tests: `npm run test:integration` (uses database dineflow_test) · Type check: `npm run typecheck` · E2E: `npm run test:e2e`
 - Security route check: `npm run audit:routes` · Performance: `npm run perf -- http://localhost:3000` · Backup: `DATABASE_URL=... npm run backup`
 - Production: `npm run build && npm start` (see DEPLOYMENT.md, ENVIRONMENT.md). Dev builds go to `.next-dev`, production to `.next`.

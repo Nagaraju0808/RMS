@@ -972,3 +972,15 @@ model IdempotencyKey {
   @@unique([restaurantId, key])
   @@index([createdAt])
 }
+
+/// Live updates for hosts without a long-running server (Vercel): events are written here and screens poll for new
+/// ones every few seconds. Rows older than a few minutes are deleted.
+model RealtimeEvent {
+  id        Int      @id @default(autoincrement())
+  channel   String   // "branch:<id>", "order:<id>", "delivery:<token>", "table:<id>"
+  event     String
+  data      Json?
+  createdAt DateTime @default(now())
+  @@index([channel, id])
+  @@index([createdAt])
+}

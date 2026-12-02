@@ -16,7 +16,7 @@ async function load(slug: string) {
 }
 /** Public online-ordering menu (online prices) and delivery zones. ?branch=<id> */
 export const GET = handler(async (req: NextRequest, { params }) => {
-  if (!rateLimit(`online:${clientIp(req)}`, 60, 60_000)) throw new ApiError(429, "Too many requests.");
+  if (!(await rateLimit(`online:${clientIp(req)}`, 60, 60_000))) throw new ApiError(429, "Too many requests.");
   const { r, branches } = await load((await params).slug);
   const branch = branches.find((b) => b.id === req.nextUrl.searchParams.get("branch")) ?? branches[0];
   if (!branch) throw new ApiError(404, "Online ordering is not available.");
@@ -39,7 +39,7 @@ export const GET = handler(async (req: NextRequest, { params }) => {
   });
 });
 export const POST = handler(async (req: NextRequest, { params }) => {
-  if (!rateLimit(`onlineorder:${clientIp(req)}`, 5, 60_000)) throw new ApiError(429, "Too many orders. Please wait a minute.");
+  if (!(await rateLimit(`onlineorder:${clientIp(req)}`, 5, 60_000))) throw new ApiError(429, "Too many orders. Please wait a minute.");
   const { r, branches } = await load((await params).slug);
   const d = await parseBody(req, z.object({ branchId: z.string(), mode: z.enum(["DELIVERY", "PICKUP"]), items: z.array(LineSchema).min(1).max(40), customerName: z.string().min(1).max(80), customerPhone: z.string().regex(/^\+?\d{10,13}$/, "Phone number looks wrong"), address: z.string().max(300).optional(), pincode: z.string().regex(/^\d{6}$/, "Pincode must be 6 digits").optional(), notes: z.string().max(300).optional(), clientId: z.string().max(64).optional() }));
   if (!branches.some((b) => b.id === d.branchId)) throw new ApiError(400, "This branch does not take online orders.");

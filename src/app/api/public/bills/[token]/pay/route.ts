@@ -7,7 +7,7 @@ import { confirmGatewayPayment, startGatewayPayment } from "@/lib/gateway-servic
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 /** Customer pays from their phone. POST {} → start gateway payment; POST {verify} → confirm (the webhook may confirm first). */
 export const POST = handler(async (req: NextRequest, { params }) => {
-  if (!rateLimit(`pubpay:${clientIp(req)}`, 30, 60_000)) throw new ApiError(429, "Too many requests.");
+  if (!(await rateLimit(`pubpay:${clientIp(req)}`, 30, 60_000))) throw new ApiError(429, "Too many requests.");
   const { token } = await params;
   const d = await parseBody(req, z.object({ verify: z.object({ orderId: z.string(), paymentId: z.string().optional(), signature: z.string().optional() }).optional(), tip: z.number().int().min(0).max(1_000_000).optional() }));
   const bill = await prisma.bill.findUnique({ where: { publicToken: token } });
