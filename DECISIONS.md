@@ -155,3 +155,8 @@
     Redis when configured (shared by all server copies), else memory; if Redis is unreachable it falls back to memory.
 72. **Time zone** is pinned in `src/instrumentation.ts` (Vercel servers run in UTC). Health check shows the zone.
 73. **Build on Vercel**: `prisma generate && prisma migrate deploy && next build` (vercel.json), region Mumbai (bom1).
+74. **Live database = Supabase (Mumbai, project `dineflow`)** with its own login role `dineflow` (not the Supabase admin
+    user). App traffic uses the transaction pooler (port 6543, `pgbouncer=true`, 1 connection per function);
+    migrations use the session pooler through `DIRECT_URL`. New tables get no rights for Supabase's public API roles.
+75. **Demo data on Vercel** is loaded by the build only when `SEED_DEMO=1` AND the database has no restaurants, so a real
+    restaurant's data can never be wiped by a redeploy.
