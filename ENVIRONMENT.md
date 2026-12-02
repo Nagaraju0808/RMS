@@ -6,6 +6,7 @@ Put these in a file called `.env` (copy `.env.example`), or set them in your ser
 | Name | Needed? | Example | What it does |
 |---|---|---|---|
 | `DATABASE_URL` | **yes** | `postgresql://dineflow:STRONGPASS@localhost:5432/dineflow` | Where the PostgreSQL database is. |
+| `DIRECT_URL` | no | Supabase session pooler URL (port 5432) | Vercel only: used by `prisma migrate deploy` during the build when `DATABASE_URL` points at a transaction pooler (port 6543, `?pgbouncer=true`). |
 | `JWT_SECRET` | **yes (production)** | output of `openssl rand -hex 32` | Signs logins. Must be long and random. The app refuses to start in production without a proper one. Changing it logs everyone out. |
 | `PUBLIC_URL` | recommended | `https://order.spicegarden.in` | The address customers use. Printed in table QR codes. If empty, the address of the current request is used. |
 | `APP_TZ` | no (default `Asia/Kolkata`) | `Asia/Dubai` | Restaurant time zone for day-end, tokens and reports. Also set `TZ` to the same value on the server. |
