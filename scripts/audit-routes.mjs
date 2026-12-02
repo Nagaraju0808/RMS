@@ -2,7 +2,7 @@
 // Run: node scripts/audit-routes.mjs   (exit code 1 if a route is unprotected)
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-const PUBLIC = [/^api\/public\//, /^api\/auth\/(login|pin|signup|logout|demo)\//, /^api\/health\//];
+const PUBLIC = [/^api\/public\//, /^api\/auth\/(login|pin|signup|logout|demo)\//, /^api\/health\//, /^api\/realtime\/config\//];
 const files = [];
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : f === "route.ts" && files.push(p); } };
 walk("src/app/api");

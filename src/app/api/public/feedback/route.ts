@@ -8,7 +8,7 @@ import { recordFeedback } from "@/lib/feedback";
 
 /** Customer rating after the meal (one per order). */
 export const POST = handler(async (req: NextRequest) => {
-  if (!rateLimit(`fb:${clientIp(req)}`, 5, 60_000)) throw new ApiError(429, "Too many requests.");
+  if (!(await rateLimit(`fb:${clientIp(req)}`, 5, 60_000))) throw new ApiError(429, "Too many requests.");
   const d = await parseBody(req, z.object({ orderId: z.string(), rating: z.number().int().min(1).max(5), foodRating: z.number().int().min(1).max(5).optional(), serviceRating: z.number().int().min(1).max(5).optional(), comment: z.string().max(1000).optional() }));
   const o = await prisma.order.findUnique({ where: { id: d.orderId } });
   if (!o) throw new ApiError(404, "Order not found.");

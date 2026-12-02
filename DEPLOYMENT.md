@@ -1,8 +1,31 @@
 # Putting DineFlow online – step by step
 
-DineFlow is one Node.js server (website + live updates) and one PostgreSQL database.
-It needs a normal server or VPS (for example a 2 GB / 2 CPU machine), **not** serverless hosting,
-because the kitchen screen uses a live connection (Socket.IO).
+DineFlow is one Next.js app and one PostgreSQL database. It runs in two ways:
+- **On Vercel** (Option V below) – live updates work by polling the database, or instantly through Pusher.
+- **On your own server / Docker** (Options A and B) – live updates use Socket.IO on the same server.
+
+## Option V – Vercel
+1. **Database:** in the Vercel dashboard open your project → Storage → create **Neon (Postgres)** and connect it to the
+   project (region: Mumbai/Singapore). This adds `DATABASE_URL`. Use the *unpooled* connection string for `DATABASE_URL`
+   if Prisma reports connection problems.
+   **Or Supabase (what the live DineFlow uses):** create a project (region Mumbai), create a login role with its own
+   password, then set `DATABASE_URL` = transaction pooler (port 6543, add `?sslmode=require&pgbouncer=true&connection_limit=1`)
+   and `DIRECT_URL` = session pooler (port 5432, `?sslmode=require`). The build runs migrations through `DIRECT_URL`.
+   Pooler user name is `<role>.<project-ref>`; copy the pooler host from Supabase → Connect.
+   The role also needs `GRANT CREATE ON DATABASE postgres` (the first migration runs `CREATE SCHEMA IF NOT EXISTS`).
+   Demo data: set `SEED_DEMO=1` for one build – it loads the demo restaurant only if the database has no restaurants.
+2. **Photos:** Storage → create a **Blob** store and connect it (adds `BLOB_READ_WRITE_TOKEN`).
+3. **Recommended:** Storage → **Upstash for Redis** (adds `UPSTASH_REDIS_REST_URL` / `_TOKEN`) for login-attempt limits.
+4. **Settings → Environment Variables:** add `JWT_SECRET` (output of `openssl rand -hex 32`), `PUBLIC_URL`
+   (your Vercel address or domain), and optionally the Razorpay / AI / Pusher settings (see ENVIRONMENT.md).
+5. **Import the GitHub repository** (Add New → Project → `Nagaraju0808/RMS`). `vercel.json` already sets the build:
+   it creates/updates the database tables (`prisma migrate deploy`) and builds the app. Region: Mumbai (`bom1`).
+6. Open the address, sign up your restaurant. Optional demo data (test projects only): run
+   `DATABASE_URL=<neon url> npx tsx prisma/seed.ts` from your computer.
+7. Every push to `main` deploys automatically; every pull request gets its own preview address.
+
+Notes for Vercel: live updates by polling arrive within about 3 seconds (set up Pusher for instant ones); the
+Vercel **Hobby** plan is for non-commercial use, a restaurant needs **Pro**; the print bridge works the same way.
 
 ## Option A – Docker (easiest)
 

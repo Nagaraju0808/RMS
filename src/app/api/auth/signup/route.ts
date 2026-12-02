@@ -11,7 +11,7 @@ const Body = z.object({ restaurantName: z.string().min(2).max(100), ownerName: z
 
 /** Create a new restaurant + owner account, then go to the onboarding wizard. */
 export const POST = handler(async (req: NextRequest) => {
-  if (!rateLimit(`signup:${clientIp(req)}`, 5, 60_000)) throw new ApiError(429, "Too many sign-ups. Wait a minute.");
+  if (!(await rateLimit(`signup:${clientIp(req)}`, 5, 60_000))) throw new ApiError(429, "Too many sign-ups. Wait a minute.");
   const d = await parseBody(req, Body);
   if (await prisma.user.findUnique({ where: { email: d.email.toLowerCase() } })) throw new ApiError(409, "This email is already registered.");
   let slug = d.restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "restaurant";

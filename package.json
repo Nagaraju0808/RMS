@@ -17,7 +17,11 @@
     "audit:routes": "node scripts/audit-routes.mjs",
     "perf": "node scripts/perf.mjs",
     "backup": "./scripts/backup.sh",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "vercel-build": "prisma generate && DATABASE_URL=\"${DIRECT_URL:-$DATABASE_URL}\" prisma migrate deploy && DATABASE_URL=\"${DIRECT_URL:-$DATABASE_URL}\" node scripts/seed-if-empty.mjs && next build",
+    "postinstall": "prisma generate",
+    "start:next": "next start",
+    "dev:next": "next dev"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -25,6 +29,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@prisma/client": "^6.19.3",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
@@ -33,6 +38,7 @@
     "next": "^15.5.29",
     "papaparse": "^5.7.1",
     "pdfkit": "^0.21.0",
+    "pusher-js": "^8.6.0",
     "qrcode": "^1.5.4",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

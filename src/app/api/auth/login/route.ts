@@ -9,7 +9,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
 const Body = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 export const POST = handler(async (req: NextRequest) => {
-  if (!rateLimit(`login:${clientIp(req)}`, 20, 60_000)) throw new ApiError(429, "Too many attempts. Wait a minute.");
+  if (!(await rateLimit(`login:${clientIp(req)}`, 20, 60_000))) throw new ApiError(429, "Too many attempts. Wait a minute.");
   const { email, password } = await parseBody(req, Body);
   const u = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   if (!u || !u.active) throw new ApiError(401, "Wrong email or password.");

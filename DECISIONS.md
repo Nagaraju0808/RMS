@@ -145,3 +145,18 @@
     tablets/computers). Billing leads with "Due now"; plain words instead of capitals. POS cart carries the screen title.
     The page root font is back to 16px (body text stays 14px) so the kit's sizes are true. All four screens pass the
     skill's inspector (one defended warning: table outlines are the plan's data marks).
+
+## Vercel (option 2, 2 Dec)
+70. **Runs on Vercel and on an own server from the same code.** Live updates go through one `emit` function with three
+    deliveries: Socket.IO (custom server), Pusher (hosted, instant; branch channels are private and checked against the
+    login), or **database polling** (Vercel default – nothing to sign up for; events kept 10 minutes; screens poll every
+    2.5 s, 15 s when hidden). Serverless-safe: events are published after the response with `after()`.
+71. **Photos** go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, else `public/uploads`. **Rate limits** use Upstash
+    Redis when configured (shared by all server copies), else memory; if Redis is unreachable it falls back to memory.
+72. **Time zone** is pinned in `src/instrumentation.ts` (Vercel servers run in UTC). Health check shows the zone.
+73. **Build on Vercel**: `prisma generate && prisma migrate deploy && next build` (vercel.json), region Mumbai (bom1).
+74. **Live database = Supabase (Mumbai, project `dineflow`)** with its own login role `dineflow` (not the Supabase admin
+    user). App traffic uses the transaction pooler (port 6543, `pgbouncer=true`, 1 connection per function);
+    migrations use the session pooler through `DIRECT_URL`. New tables get no rights for Supabase's public API roles.
+75. **Demo data on Vercel** is loaded by the build only when `SEED_DEMO=1` AND the database has no restaurants, so a real
+    restaurant's data can never be wiped by a redeploy.
