@@ -8,6 +8,12 @@ DineFlow is one Next.js app and one PostgreSQL database. It runs in two ways:
 1. **Database:** in the Vercel dashboard open your project → Storage → create **Neon (Postgres)** and connect it to the
    project (region: Mumbai/Singapore). This adds `DATABASE_URL`. Use the *unpooled* connection string for `DATABASE_URL`
    if Prisma reports connection problems.
+   **Or Supabase (what the live DineFlow uses):** create a project (region Mumbai), create a login role with its own
+   password, then set `DATABASE_URL` = transaction pooler (port 6543, add `?sslmode=require&pgbouncer=true&connection_limit=1`)
+   and `DIRECT_URL` = session pooler (port 5432, `?sslmode=require`). The build runs migrations through `DIRECT_URL`.
+   Pooler user name is `<role>.<project-ref>`; copy the pooler host from Supabase → Connect.
+   The role also needs `GRANT CREATE ON DATABASE postgres` (the first migration runs `CREATE SCHEMA IF NOT EXISTS`).
+   Demo data: set `SEED_DEMO=1` for one build – it loads the demo restaurant only if the database has no restaurants.
 2. **Photos:** Storage → create a **Blob** store and connect it (adds `BLOB_READ_WRITE_TOKEN`).
 3. **Recommended:** Storage → **Upstash for Redis** (adds `UPSTASH_REDIS_REST_URL` / `_TOKEN`) for login-attempt limits.
 4. **Settings → Environment Variables:** add `JWT_SECRET` (output of `openssl rand -hex 32`), `PUBLIC_URL`
