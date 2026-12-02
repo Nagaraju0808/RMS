@@ -118,3 +118,12 @@
 62. **CSRF**: Origin check on state-changing API calls + JSON-only bodies, on top of SameSite=Lax cookies.
 63. **Deployment target**: one Docker image running Next.js + Socket.IO (`npx tsx server.ts`), schema applied with
     `prisma db push` on start (migration files are a TODO before multi-person development), Caddy for HTTPS.
+
+## After Phase 12
+64. **Safe retries (`Idempotency-Key`)**: adding items, sending a KOT, making a bill, taking a payment and the new
+    one-step "settle" accept an Idempotency-Key header. The server keeps the first answer for 7 days
+    (`IdempotencyKey` table) and returns it for repeats; a key reused for a different action is refused; a request that
+    failed can be retried. The POS sends a fresh key on every tap, and the offline queue re-sends the same key.
+65. **Offline payment = "paid in full" only** (cash / UPI / card at the counter) through `POST /api/orders/<id or
+    clientId>/settle`: the server makes the bill and records exactly what its bill says is due, so a price change while
+    offline can never leave a wrong amount. Split bills and gateway payments still need internet.

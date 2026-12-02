@@ -954,3 +954,19 @@ model MessageLog {
   status    String   @default("SENT_MOCK")
   createdAt DateTime @default(now())
 }
+
+// ───────────── Phase 12+: safe retries ─────────────
+/// Remembers the answer to a request sent with an Idempotency-Key header, so a repeat (offline replay,
+/// double tap, lost reply) gets the same answer and the action is never done twice.
+model IdempotencyKey {
+  id           String   @id @default(cuid())
+  restaurantId String
+  key          String
+  method       String
+  path         String
+  status       Int      @default(0) // 0 = still running
+  response     Json?
+  createdAt    DateTime @default(now())
+  @@unique([restaurantId, key])
+  @@index([createdAt])
+}

@@ -49,7 +49,7 @@ export async function syncNow(): Promise<SyncReport | null> {
   try {
     lastReport = await syncOutbox(getStore(), async (e) => {
       try {
-        const r = await fetch(e.url, { method: e.method, headers: { "Content-Type": "application/json", "X-Offline-Replay": "1" }, body: JSON.stringify(e.body) });
+        const r = await fetch(e.url, { method: e.method, headers: { "Content-Type": "application/json", "X-Offline-Replay": "1", ...(e.headers || {}) }, body: JSON.stringify(e.body) });
         const d = await r.json().catch(() => ({}));
         return { status: r.status, error: d.error };
       } catch { return { networkError: true as const }; }

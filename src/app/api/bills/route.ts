@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { handler, ok, parseBody, requireBranch, requireSession } from "@/lib/api";
 import { createBills } from "@/lib/bill-service";
+import { idempotent } from "@/lib/idempotency";
 
 /** Today's bills (or ?date=YYYY-MM-DD). */
 export const GET = handler(async (req: NextRequest) => {
@@ -19,6 +20,8 @@ const Split = z.discriminatedUnion("mode", [
 ]);
 export const POST = handler(async (req: NextRequest) => {
   const s = await requireSession("billing.manage");
-  const d = await parseBody(req, z.object({ orderId: z.string(), split: Split.default({ mode: "none" }) }));
-  return ok(await createBills(s, d.orderId, d.split), 201);
+  return idempotent(req, s.restaurantId, async () => {
+    const d = await parseBody(req, z.object({ orderId: z.string(), split: Split.default({ mode: "none" }) }));
+    return ok(await createBills(s, d.orderId, d.split), 201);
+  });
 });

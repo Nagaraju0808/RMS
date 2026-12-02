@@ -4,10 +4,11 @@
 // clientId; kitchen status changes are naturally repeat-safe (the server refuses a change that already happened).
 export type OutboxEntry = {
   id: string;               // unique key (orders use their clientId)
-  kind: "order" | "kitchen";
+  kind: "order" | "kitchen" | "items" | "settle";
   url: string;
   method: "POST" | "PUT";
   body: unknown;
+  headers?: Record<string, string>; // e.g. Idempotency-Key, so a repeat is never done twice
   label: string;            // what staff see in the offline banner ("Takeaway – 3 items")
   createdAt: number;
   attempts: number;

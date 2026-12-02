@@ -1,9 +1,9 @@
 "use client";
 // Tiny fetch wrapper for client components. Throws an Error with the server's message.
-export async function api<T = any>(url: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = any>(url: string, opts: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const res = await fetch(url, {
     method: opts.method || (opts.body ? "POST" : "GET"),
-    headers: opts.body ? { "Content-Type": "application/json" } : undefined,
+    headers: { ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

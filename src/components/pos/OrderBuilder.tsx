@@ -104,7 +104,17 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
           newOrder(); return;
         }
       } else if (pending.length) {
-        o = await api(`/api/orders/${o.id}/items`, { body: { items: pending.map(lineBody), send: opts.send } });
+        // One key per tap: if the reply is lost and the request is sent again (now or from the offline queue),
+        // the server returns the first answer instead of adding the items twice.
+        const key = `items-${crypto.randomUUID()}`;
+        const body = { items: pending.map(lineBody), send: opts.send };
+        try { o = await api(`/api/orders/${o.id}/items`, { body, headers: { "Idempotency-Key": key } }); }
+        catch (e) {
+          if (!isNetworkError(e)) throw e;
+          await queueRequest({ id: key, kind: "items", url: `/api/orders/${o.id}/items`, method: "POST", body, headers: { "Idempotency-Key": key }, label: `Order #${o.orderNo} – ${pending.reduce((n, l) => n + l.quantity, 0)} more items` });
+          toast("No internet – items saved on this device and will be sent automatically");
+          setPending([]); return;
+        }
         if (opts.hold) o = await api(`/api/orders/${o.id}/hold`, { body: { hold: true } });
       } else if (opts.send) o = await api(`/api/orders/${o.id}/send`, { method: "POST" });
       else if (opts.hold) o = await api(`/api/orders/${o.id}/hold`, { body: { hold: true } });
@@ -125,6 +135,39 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
     rec.onerror = () => toast("Could not hear clearly. Try again.", "err");
     rec.onend = () => setListening(false);
     setListening(true); rec.start();
+  }
+  /** Quick pay: make the bill and take the whole amount by one mode (QSR / takeaway). Works offline too. */
+  async function quickPay(mode: "CASH" | "UPI" | "CARD") {
+    if (busy) return; setBusy(true);
+    const key = `settle-${crypto.randomUUID()}`;
+    const total = preview.total;
+    try {
+      let orderRef = order?.id as string | undefined;
+      let queued = false;
+      if (!order) {
+        if (!pending.length) throw new Error("Add some items first.");
+        const body = { type, tableId: type === "DINE_IN" ? tableId || null : null, ...cust, customerName: cust.customerName || undefined, customerPhone: cust.customerPhone || undefined, notes: cust.notes || undefined, deliveryAddress: cust.deliveryAddress || undefined, items: pending.map(lineBody), send: true, hold: false, clientId: crypto.randomUUID() };
+        try { orderRef = (await api("/api/orders", { body })).id; }
+        catch (e) {
+          if (!isNetworkError(e)) throw e;
+          await queueRequest({ id: body.clientId, kind: "order", url: "/api/orders", method: "POST", body, label: `${type.replace("_", "-").toLowerCase()} – ${pending.reduce((n, l) => n + l.quantity, 0)} items` });
+          orderRef = body.clientId; queued = true; // the settle below is replayed right after the order, by clientId
+        }
+      } else if (pending.length) throw new Error("Send the new items to the kitchen first.");
+      const url = `/api/orders/${orderRef}/settle`;
+      if (queued) {
+        await queueRequest({ id: key, kind: "settle", url, method: "POST", body: { mode }, headers: { "Idempotency-Key": key }, label: `Paid by ${mode.toLowerCase()} – ${rs(total)}` });
+        toast(`No internet – ${rs(total)} by ${mode.toLowerCase()} saved on this device; the bill is made when the internet is back`);
+      } else {
+        try { const r = await api(url, { body: { mode }, headers: { "Idempotency-Key": key } }); toast(`Paid ${rs(r.total)} by ${mode.toLowerCase()}`); }
+        catch (e) {
+          if (!isNetworkError(e)) throw e;
+          await queueRequest({ id: key, kind: "settle", url, method: "POST", body: { mode }, headers: { "Idempotency-Key": key }, label: `Order #${order?.orderNo ?? ""} paid by ${mode.toLowerCase()} – ${rs(total)}` });
+          toast(`No internet – payment saved on this device and will be recorded automatically`);
+        }
+      }
+      newOrder();
+    } catch (e: any) { toast(e.message, "err"); } finally { setBusy(false); }
   }
   function newOrder() { setOrder(null); setPending([]); setCust({ customerName: "", customerPhone: "", guests: 2, notes: "", deliveryAddress: "" }); if (!initialTableId) setTableId(""); }
   async function act(url: string, body: any, msg: string) {
@@ -217,6 +260,10 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
         <Button size="lg" className="col-span-2" disabled={busy} onClick={() => submit({ send: true })}>Send KOT</Button>
         <Button variant="outline" onClick={() => submit({ send: false, hold: true })} disabled={busy}>Hold</Button>
         {order ? <a href={`/billing?order=${order.id}`} className="contents"><Button variant="success">Bill / Pay</Button></a> : <Button variant="outline" onClick={() => api("/api/orders?status=HELD").then((h) => { setHeld(h); setDialog("held"); })}>Held orders</Button>}
+        {mode === "pos" && (order ? !pending.length : pending.length > 0) && <div className="col-span-2 flex items-center gap-2 text-sm">
+          <span className="text-[var(--muted)]">Paid in full by</span>
+          {(["CASH", "UPI", "CARD"] as const).map((m) => <Button key={m} size="sm" variant="outline" className="flex-1" disabled={busy} onClick={() => quickPay(m)}>{m === "CASH" ? "Cash" : m === "UPI" ? "UPI" : "Card"}</Button>)}
+        </div>}
         {order && mode === "pos" && <>
           <Button variant="outline" size="sm" onClick={() => setDialog("discount")}>Discount</Button>
           <Button variant="outline" size="sm" onClick={() => setDialog("comp")}>Complimentary</Button>
