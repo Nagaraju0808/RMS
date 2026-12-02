@@ -7,7 +7,6 @@
 - Move the in-memory rate limiter to Redis when running more than one app server.
 - Offline: split bills, refunds and online (gateway) payments still need internet. (New orders, extra items and
   "paid in full" by cash/UPI/card at the counter now work offline.)
-- Switch from `prisma db push` to `prisma migrate` (versioned migration files) before several developers work on the schema.
 - Before taking real payments: Razorpay live keys (the webhook is built – set RAZORPAY_WEBHOOK_SECRET and register the URL),
   and a legal GST invoice review by an accountant.
 - Docker image: the Dockerfile passes `docker build --check`, and the same production steps (`npm run build` + `npx tsx server.ts`)

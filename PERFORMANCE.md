@@ -1,7 +1,8 @@
 # Performance check (Phase 12)
 
 **Data:** a separate database seeded with 90 days of history – **12,434 orders, 27,508 order lines, 12,187 bills,
-1,850 ratings** (`SEED_DAYS=90 SEED_ORDERS_PER_DAY=80 npm run db:seed` into `dineflow_perf`).
+1,850 ratings** (create an empty database `dineflow_perf`, then `DATABASE_URL=…/dineflow_perf npm run db:deploy` and
+`SEED_DAYS=90 SEED_ORDERS_PER_DAY=80 DATABASE_URL=…/dineflow_perf npm run db:seed`).
 **Server:** production build (`npm run build && npm start`) on the 4-CPU development container, PostgreSQL 16 on the same machine.
 **How:** `node scripts/perf.mjs http://localhost:3001` – logs in as the owner and calls each screen's API 5 times.
 

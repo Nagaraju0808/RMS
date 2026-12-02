@@ -41,7 +41,8 @@ tests/unit, tests/e2e     tests
 
 ## Commands
 - Start DB: `service postgresql start` (or `docker compose up -d db`)
-- Create tables: `npx prisma db push` · Seed demo: `npm run db:seed` · Reset: `npm run db:reset`
+- Create tables: `npm run db:deploy` (applies `prisma/migrations`) · Seed demo: `npm run db:seed` · Reset (deletes data!): `npm run db:reset`
+- **Changing the schema:** edit `prisma/schema.prisma`, then `npm run db:migrate -- --name what_changed` and commit the new folder in `prisma/migrations`. Never edit an applied migration.
 - Run app: `npm run dev` → http://localhost:3000
 - Unit tests: `npm test` · DB integration tests: `npm run test:integration` (uses database dineflow_test) · Type check: `npm run typecheck` · E2E: `npm run test:e2e`
 - Security route check: `npm run audit:routes` · Performance: `npm run perf -- http://localhost:3000` · Backup: `DATABASE_URL=... npm run backup`

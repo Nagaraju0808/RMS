@@ -135,3 +135,7 @@
     ESC/POS bytes from DineFlow and posts them to the bridge on 127.0.0.1, which sends them to a network printer (port 9100)
     or a USB/shared-printer path. Protection: listens on localhost only, allowed-origin list, secret token. Printer
     settings (bridge address, token, paper width, auto-print KOT) are stored per device. KOTs have their own ESC/POS format.
+68. **Versioned migrations** from 2 Dec 2026: `prisma/migrations/20261202000000_init` is the full schema (checked: a fresh
+    database built from it equals `schema.prisma`). Existing databases were marked as already at it (`migrate resolve`,
+    nothing changed). Production and the test database use `prisma migrate deploy`; developers add migrations with
+    `npm run db:migrate`.

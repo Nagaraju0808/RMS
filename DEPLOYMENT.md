@@ -32,7 +32,7 @@ because the kitchen screen uses a live connection (Socket.IO).
 
 1. Install Node.js 22 and PostgreSQL 16. Create a database and user.
 2. `cp .env.example .env` and fill in `DATABASE_URL`, `JWT_SECRET`, `PUBLIC_URL`.
-3. `npm ci && npx prisma db push && npm run build`
+3. `npm ci && npx prisma migrate deploy && npm run build`
 4. Start: `npm start` (keep it running with `pm2 start npm --name dineflow -- start` or a systemd service).
 5. Put Caddy or Nginx in front for HTTPS (with WebSocket upgrade enabled for `/socket.io`).
 
@@ -50,7 +50,8 @@ DineFlow → Billing → Printer settings).
 - Also back up the uploaded photos folder `public/uploads` (Docker volume `uploads`).
 
 ## Updating to a new version
-`git pull && docker compose --profile app up -d --build` (back up first). Database changes are applied on start.
+`git pull && docker compose --profile app up -d --build` (back up first). New database migrations are applied on start
+(`prisma migrate deploy`); without Docker run `npx prisma migrate deploy` before `npm start`.
 
 ## Health and logs
 - Health check: `https://your-domain.com/api/health` → `{"ok":true}` when the app and database are fine.

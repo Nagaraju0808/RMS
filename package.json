@@ -13,10 +13,11 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
     "audit:routes": "node scripts/audit-routes.mjs",
     "perf": "node scripts/perf.mjs",
-    "backup": "./scripts/backup.sh"
+    "backup": "./scripts/backup.sh",
+    "db:deploy": "prisma migrate deploy"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

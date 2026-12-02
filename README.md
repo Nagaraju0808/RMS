@@ -9,7 +9,7 @@ Works for fine dining, quick service, cafés, cloud kitchens, bars, food trucks 
    - or Linux: `sudo service postgresql start` (user `postgres`, password `postgres`, database `dineflow`)
 3. Copy settings: `cp .env.example .env`
 4. Install: `npm install`
-5. Create the tables: `npx prisma db push`
+5. Create the tables: `npx prisma migrate deploy`
 6. Add demo data: `npm run db:seed`
 7. Start: `npm run dev` and open **http://localhost:3000**
 

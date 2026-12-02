@@ -29,5 +29,5 @@ RUN mkdir -p public/uploads backups && chown -R dineflow:dineflow public/uploads
 USER dineflow
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD node -e "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-# Apply schema changes, then start the server (Next.js + Socket.IO).
-CMD ["sh", "-c", "npx prisma db push --skip-generate && npx tsx server.ts"]
+# Apply new database migrations (prisma/migrations), then start the server (Next.js + Socket.IO).
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx server.ts"]
