@@ -4,6 +4,7 @@ import { Mic, X } from "lucide-react";
 import { Badge, Button, Dialog, Input, Label, Select, Textarea, useToast } from "@/components/ui";
 import { api, cachedApi, rs } from "@/lib/client";
 import { isNetworkError, queueRequest } from "@/lib/offline/outbox";
+import { getPrinterSettings, printVia } from "@/lib/printer";
 import { itemAvailable, priceFor, Channel } from "@/lib/menu";
 import { computeBill } from "@/lib/billing";
 import { useApp, useLive } from "@/components/app/AppContext";
@@ -119,6 +120,9 @@ export function OrderBuilder({ mode = "pos", initialOrderId, initialTableId, onD
       } else if (opts.send) o = await api(`/api/orders/${o.id}/send`, { method: "POST" });
       else if (opts.hold) o = await api(`/api/orders/${o.id}/hold`, { body: { hold: true } });
       setPending([]);
+      // Kitchen printer: print the newest KOT if this device is set to.
+      const ps = getPrinterSettings();
+      if (opts.send && ps?.autoKot && o?.kots?.length) printVia(`/api/kots/${o.kots[o.kots.length - 1].id}/escpos`, "kitchen", ps).catch((e) => toast(`KOT not printed: ${e.message}`, "err"));
       toast(opts.hold ? "Order held" : opts.send ? `KOT sent${o.tokenNo ? ` · Token #${o.tokenNo}` : ""}` : "Saved");
       if (opts.hold) { newOrder(); } else setOrder(o);
       onDone?.();

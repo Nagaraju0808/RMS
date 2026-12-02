@@ -16,7 +16,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' ws: wss: https://api.razorpay.com https://lumberjack.razorpay.com",
+  "connect-src 'self' ws: wss: https://api.razorpay.com https://lumberjack.razorpay.com http://127.0.0.1:* http://localhost:*", // localhost = print bridge
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
 ].join("; ");

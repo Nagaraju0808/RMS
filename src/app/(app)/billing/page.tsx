@@ -8,6 +8,7 @@ import { Badge, Button, Card, Dialog, Input, Label, PageHeader, Select, Table, T
 import { api, rs } from "@/lib/client";
 import { computeBill } from "@/lib/billing";
 import { useApp, useLive } from "@/components/app/AppContext";
+import { bridgeStatus, getPrinterSettings, printVia, savePrinterSettings } from "@/lib/printer";
 
 export default function BillingPage() { return <Suspense><Billing /></Suspense>; }
 
@@ -90,6 +91,7 @@ function OrderBilling({ orderId }: { orderId: string }) {
   const [bill, setBill] = React.useState<any>(null);
   const [splitDlg, setSplitDlg] = React.useState(false);
   const [refundDlg, setRefundDlg] = React.useState(false);
+  const [printerDlg, setPrinterDlg] = React.useState(false);
   const [pays, setPays] = React.useState<{ mode: string; amount: string }[]>([]);
   const [width, setWidth] = React.useState<"80" | "58">("80");
   const { toast, node } = useToast();
@@ -150,16 +152,18 @@ function OrderBilling({ orderId }: { orderId: string }) {
             <div className="mb-2 flex items-center gap-2"><span className="text-sm">Paper</span><Select value={width} onChange={(e) => setWidth(e.target.value as any)} className="w-24"><option value="80">80mm</option><option value="58">58mm</option></Select></div>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => { const w = window.open("", "_blank", "width=400,height=600"); if (w) { w.document.write(`<pre style="font:12px monospace">${(width === "80" ? bill.receipt80 : bill.receipt58).replace(/</g, "&lt;")}</pre>`); w.document.close(); w.print(); } }}><Printer size={16} />Browser print</Button>
-              <a href={`/api/bills/${bill.id}/escpos?width=${width}`} className="contents"><Button variant="outline">Thermal (ESC/POS)</Button></a>
+              <Button variant="outline" onClick={() => printVia(`/api/bills/${bill.id}/escpos`, "counter").then(() => toast("Sent to the receipt printer")).catch((e) => { toast(e.message, "err"); if (!getPrinterSettings()) setPrinterDlg(true); })}>Thermal printer</Button>
               <a href={`/api/bills/${bill.id}/pdf`} target="_blank" className="contents"><Button variant="outline">PDF bill</Button></a>
               <Button variant="outline" onClick={() => { const to = prompt("WhatsApp number / phone / email?"); if (!to) return; const ch = to.includes("@") ? "EMAIL" : confirm("Send by WhatsApp? (Cancel = SMS)") ? "WHATSAPP" : "SMS"; run(api(`/api/bills/${bill.id}/share`, { body: { channel: ch, to } }), `Bill sent by ${ch} (mock)`); }}>Share bill</Button>
             </div>
           </div>
+          <button className="text-sm text-[var(--accent)] hover:underline" onClick={() => setPrinterDlg(true)}>Printer settings</button>
           {bill.paid === 0 && <Button variant="ghost" className="w-full text-red-600" onClick={() => run(api(`/api/bills/${bill.id}/void`, { body: { reason: "Changes needed" } }), "Bill cancelled – you can edit the order")}>Cancel bill (to change order)</Button>}
           {bill.paid > 0 && me && ["OWNER", "MANAGER"].includes(me.user.role) && <Button variant="ghost" className="w-full text-red-600" onClick={() => setRefundDlg(true)}>Refund</Button>}
           {bill.refunds?.length > 0 && <div className="text-sm text-red-600">{bill.refunds.map((r: any) => <div key={r.id}>Refunded {rs(r.amount)} ({r.mode}) – {r.reason}</div>)}</div>}
         </Card>}
       </div>
+      {printerDlg && <PrinterDialog onClose={() => setPrinterDlg(false)} toast={toast} />}
       {splitDlg && <SplitDialog o={o} onClose={() => setSplitDlg(false)} onSplit={makeBill} />}
       {refundDlg && bill && <Dialog open onClose={() => setRefundDlg(false)} title="Refund">
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(api(`/api/bills/${bill.id}/refund`, { body: { amount: Math.round(Number(f.get("amount")) * 100), mode: f.get("mode"), reason: f.get("reason") } }), "Refund saved").then(() => setRefundDlg(false)); }}>
@@ -198,4 +202,22 @@ function CustomerBox({ o, onChange, toast }: any) {
     {c && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span><b>{c.name || c.phone}</b> · {c.points} points · {c.visits} visits</span>
       {c.points > 0 && !o.discountType && <Button size="sm" onClick={() => { const p = prompt(`How many points to use? (has ${c.points})`, String(c.points)); if (p) api(`/api/customers/${c.id}/redeem`, { body: { orderId: o.id, points: Number(p) } }).then(() => { toast("Points used"); find(); }).catch((e) => toast(e.message, "err")); }}>Use points</Button>}</div>}
   </div>;
+}
+
+function PrinterDialog({ onClose, toast }: any) {
+  const cur = getPrinterSettings();
+  const [f, setF] = React.useState({ url: cur?.url || "http://127.0.0.1:9123", token: cur?.token || "", width: cur?.width || "80", autoKot: cur?.autoKot ?? false });
+  return <Dialog open onClose={onClose} title="Printer settings (this device)">
+    <div className="space-y-3">
+      <p className="text-sm text-[var(--muted)]">Thermal printing needs the small DineFlow print bridge running on this computer (folder <code>print-bridge</code>, see its README).</p>
+      <div><Label>Bridge address</Label><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></div>
+      <div><Label>Bridge token</Label><Input value={f.token} onChange={(e) => setF({ ...f, token: e.target.value.trim() })} placeholder="shown when the bridge starts" /></div>
+      <div><Label>Paper width</Label><Select value={f.width} onChange={(e) => setF({ ...f, width: e.target.value as any })}><option value="80">80 mm</option><option value="58">58 mm</option></Select></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.autoKot} onChange={(e) => setF({ ...f, autoKot: e.target.checked })} />Print each new KOT on the kitchen printer from this device</label>
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={() => bridgeStatus(f as any).then((d) => toast(`Bridge found. Printers: ${d.printers.join(", ")}`)).catch((e) => toast(e.message || "Bridge not reachable", "err"))}>Test connection</Button>
+        <Button className="flex-1" onClick={() => { savePrinterSettings(f as any); toast("Printer settings saved on this device"); onClose(); }}>Save</Button>
+      </div>
+    </div>
+  </Dialog>;
 }

@@ -9,3 +9,4 @@ backups/*.sql*
 public/uploads
 .taste-skill/
 .next-dev
+print-bridge/printers.json

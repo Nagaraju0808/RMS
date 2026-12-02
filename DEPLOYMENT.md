@@ -36,6 +36,11 @@ because the kitchen screen uses a live connection (Socket.IO).
 4. Start: `npm start` (keep it running with `pm2 start npm --name dineflow -- start` or a systemd service).
 5. Put Caddy or Nginx in front for HTTPS (with WebSocket upgrade enabled for `/socket.io`).
 
+## Receipt and kitchen printers
+Install the small print bridge on the counter PC (and the kitchen PC if it has its own printer): copy the `print-bridge`
+folder there and follow its README (Node.js 18+, `node bridge.mjs`, list your printers, paste the token into
+DineFlow → Billing → Printer settings).
+
 ## Backups (do this on day one)
 - Daily backup at 3 AM, kept 14 days:
   `crontab -e` → `0 3 * * * cd /srv/dineflow && DATABASE_URL=postgresql://... ./scripts/backup.sh >> backups/backup.log 2>&1`

@@ -131,3 +131,7 @@
     anywhere) with the gateway order id. The customer's browser and the signed Razorpay webhook
     (`/api/public/payments/razorpay`, HMAC with `RAZORPAY_WEBHOOK_SECRET`) both try to confirm; an atomic claim lets only
     the first record it. The webhook also checks the amount. Reports, receipts, tips and refunds count SUCCESS only.
+67. **Thermal printing via a local bridge** (`print-bridge/bridge.mjs`, no npm packages): the browser fetches the
+    ESC/POS bytes from DineFlow and posts them to the bridge on 127.0.0.1, which sends them to a network printer (port 9100)
+    or a USB/shared-printer path. Protection: listens on localhost only, allowed-origin list, secret token. Printer
+    settings (bridge address, token, paper width, auto-print KOT) are stored per device. KOTs have their own ESC/POS format.
